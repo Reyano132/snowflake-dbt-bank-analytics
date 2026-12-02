@@ -1,0 +1,22 @@
+# Data: download it yourself (see README); never commit
+data/raw/
+data/batches/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# dbt
+bank_dbt/target/
+bank_dbt/dbt_packages/
+bank_dbt/logs/
+bank_dbt/.user.yml
+bank_dbt/package-lock.yml
+logs/
+
+# Secrets
+*.p8
+*.pem
+.env
+scripts/set_env.ps1

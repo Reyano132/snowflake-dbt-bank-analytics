@@ -1,0 +1,38 @@
+# Czech source codes -> English. Small, slowly changing reference data belongs in seeds:
+# versioned in git, reviewed in pull requests, loaded with `dbt seed`.
+seeds:
+  - name: seed_transaction_types
+    description: Transaction type codes and the sign they apply to the amount.
+    columns:
+      - name: type_code
+        data_tests: [unique, not_null]
+      - name: direction
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [1, -1]
+                quote: false
+
+  - name: seed_operations
+    description: Transaction operation codes and the channel they belong to.
+    columns:
+      - name: operation_code
+        data_tests: [unique, not_null]
+
+  - name: seed_k_symbols
+    description: Payment purpose ("characterisation") codes.
+    columns:
+      - name: k_symbol_code
+        data_tests: [unique, not_null]
+
+  - name: seed_loan_status
+    description: Loan status codes. B and D count as default.
+    columns:
+      - name: status_code
+        data_tests: [unique, not_null]
+
+  - name: seed_statement_frequency
+    description: How often an account statement is issued.
+    columns:
+      - name: frequency_code
+        data_tests: [unique, not_null]

@@ -1,0 +1,39 @@
+/* =====================================================================================
+   01 - WAREHOUSES & COST CONTROL
+   Run as: BANK_ADMIN (resource monitor needs ACCOUNTADMIN)
+   -------------------------------------------------------------------------------------
+   One warehouse per workload, so load, transform and BI never queue behind each other and
+   cost is attributable per workload. All XSMALL, auto-suspend after 60 seconds.
+   ===================================================================================== */
+
+USE ROLE BANK_ADMIN;
+
+CREATE WAREHOUSE IF NOT EXISTS BANK_LOAD_WH
+  WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE
+  COMMENT = 'COPY INTO and tasks';
+
+CREATE WAREHOUSE IF NOT EXISTS BANK_TRANSFORM_WH
+  WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE
+  COMMENT = 'dbt builds and dynamic table refreshes';
+
+CREATE WAREHOUSE IF NOT EXISTS BANK_BI_WH
+  WAREHOUSE_SIZE = XSMALL AUTO_SUSPEND = 60 AUTO_RESUME = TRUE INITIALLY_SUSPENDED = TRUE
+  COMMENT = 'Analysts, Streamlit dashboard';
+
+GRANT USAGE, OPERATE ON WAREHOUSE BANK_LOAD_WH      TO ROLE BANK_LOADER;
+GRANT USAGE, OPERATE ON WAREHOUSE BANK_TRANSFORM_WH TO ROLE BANK_TRANSFORMER;
+GRANT USAGE ON WAREHOUSE BANK_BI_WH TO ROLE BANK_ANALYST;
+
+-- Hard credit cap: notify at 80%, suspend all project warehouses at 100%
+USE ROLE ACCOUNTADMIN;
+CREATE OR REPLACE RESOURCE MONITOR BANK_MONTHLY_RM
+  WITH CREDIT_QUOTA = 20 FREQUENCY = MONTHLY START_TIMESTAMP = IMMEDIATELY
+  TRIGGERS ON 80 PERCENT DO NOTIFY
+           ON 100 PERCENT DO SUSPEND;
+
+ALTER WAREHOUSE BANK_LOAD_WH      SET RESOURCE_MONITOR = BANK_MONTHLY_RM;
+ALTER WAREHOUSE BANK_TRANSFORM_WH SET RESOURCE_MONITOR = BANK_MONTHLY_RM;
+ALTER WAREHOUSE BANK_BI_WH        SET RESOURCE_MONITOR = BANK_MONTHLY_RM;
+
+-- Kill runaway queries after 30 minutes
+ALTER WAREHOUSE BANK_TRANSFORM_WH SET STATEMENT_TIMEOUT_IN_SECONDS = 1800;

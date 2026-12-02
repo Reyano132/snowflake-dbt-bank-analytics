@@ -1,0 +1,9 @@
+k_symbol_code,purpose
+POJISTNE,insurance payment
+SLUZBY,statement fee
+UROK,interest credited
+SANKC. UROK,penalty interest
+SIPO,household payment
+DUCHOD,pension
+UVER,loan payment
+LEASING,leasing

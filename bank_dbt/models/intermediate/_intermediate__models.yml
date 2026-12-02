@@ -1,0 +1,47 @@
+models:
+  - name: int_transactions__enriched
+    description: Transactions with district/region and behaviour flags.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: region_name
+        data_tests: [not_null]
+
+  - name: int_account_monthly_balances
+    description: One row per account and month with activity.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [account_id, balance_month]
+    columns:
+      - name: inflow
+        data_tests: [not_negative]
+      - name: outflow
+        data_tests: [not_negative]
+
+  - name: int_clients__demographics
+    description: Clients with age, age band and district indicators.
+    columns:
+      - name: client_id
+        data_tests: [unique, not_null]
+      - name: age
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+  - name: int_loans__pre_loan_behaviour
+    description: Account behaviour in the months before each loan was granted (no look-ahead).
+    config:
+      group: credit_risk
+      access: private          # only credit-risk models may build on these features
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: months_observed
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: "{{ var('pre_loan_window_months') }}"

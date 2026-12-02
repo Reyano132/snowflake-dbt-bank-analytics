@@ -1,0 +1,61 @@
+models:
+  - name: mart_customer_360
+    description: >
+      One row per client: demographics, products held, tenure, trailing-12-month activity and
+      a customer segment. Public and contract-enforced.
+    access: public
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: client_id
+        data_type: number(38, 0)
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests: [unique]
+      - name: gender
+        data_type: varchar
+      - name: age
+        data_type: number(38, 0)
+      - name: age_band
+        data_type: varchar
+      - name: region_name
+        data_type: varchar
+      - name: district_name
+        data_type: varchar
+      - name: n_accounts
+        data_type: number(38, 0)
+      - name: n_accounts_owned
+        data_type: number(38, 0)
+      - name: first_account_opened
+        data_type: date
+      - name: tenure_months
+        data_type: number(38, 0)
+      - name: n_cards
+        data_type: number(38, 0)
+      - name: best_card_type
+        data_type: varchar
+      - name: has_loan
+        data_type: boolean
+      - name: loan_status
+        data_type: varchar
+      - name: n_standing_orders
+        data_type: number(38, 0)
+      - name: inflow_12m
+        data_type: number(18, 2)
+        data_tests: [not_negative]
+      - name: outflow_12m
+        data_type: number(18, 2)
+        data_tests: [not_negative]
+      - name: avg_month_end_balance_12m
+        data_type: number(18, 2)
+      - name: n_transactions_12m
+        data_type: number(38, 0)
+      - name: customer_segment
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['premium', 'borrower', 'dormant', 'young', 'mass market']

@@ -1,0 +1,14 @@
+selectors:
+  - name: scheduled_build
+    description: Everything a scheduled run builds.
+    default: true
+    definition:
+      method: fqn
+      value: "*"
+
+  - name: risk
+    description: Everything the credit-risk marts need, upstream included.
+    definition:
+      method: tag
+      value: risk
+      parents: true

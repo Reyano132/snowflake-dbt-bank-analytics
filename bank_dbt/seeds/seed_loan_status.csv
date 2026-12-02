@@ -1,0 +1,5 @@
+status_code,status_name,is_finished,is_default
+A,finished - paid,true,false
+B,finished - not paid,true,true
+C,running - OK,false,false
+D,running - in debt,false,true

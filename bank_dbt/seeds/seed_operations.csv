@@ -1,0 +1,6 @@
+operation_code,operation_name,channel
+VYBER KARTOU,card withdrawal,card
+VKLAD,cash deposit,cash
+PREVOD Z UCTU,incoming bank transfer,transfer
+VYBER,cash withdrawal,cash
+PREVOD NA UCET,outgoing bank transfer,transfer

@@ -1,0 +1,78 @@
+name: bank_analytics
+version: "1.0.0"
+config-version: 2
+profile: bank_analytics
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+clean-targets: ["target", "dbt_packages"]
+
+on-run-start:
+  - "{{ create_audit_table() }}"
+on-run-end:
+  - "{{ log_run_results(results) }}"
+  - "{{ grant_schema_usage(schemas, var('reader_roles')) }}"
+
+vars:
+  # the dataset ends on 1998-12-31; "today" for tenure, age and trailing windows
+  as_of_date: "1998-12-31"
+  # behaviour window looked at before a loan is granted (mart_loan_risk_features)
+  pre_loan_window_months: 6
+  # re-process rows loaded up to N hours before the incremental watermark (late data)
+  incremental_lookback_hours: 0
+  # roles that get USAGE on every schema dbt builds (SELECT comes from `grants:` below)
+  reader_roles: ["BANK_ANALYST"]
+
+models:
+  bank_analytics:
+    +query_tag: dbt_bank
+    staging:
+      +schema: staging
+      +materialized: view
+      +tags: ["staging"]
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+      +tags: ["intermediate"]
+    marts:
+      +schema: marts
+      +materialized: table
+      +copy_grants: true
+      +grants:
+        select: ["BANK_ANALYST"]
+      core:
+        +group: core
+        +tags: ["core"]
+      risk:
+        +group: credit_risk
+        +tags: ["risk"]
+      customer:
+        +group: customer_insights
+        +tags: ["customer"]
+      finance:
+        +group: finance
+        +tags: ["finance"]
+
+snapshots:
+  bank_analytics:
+    +tags: ["snapshot"]
+
+seeds:
+  bank_analytics:
+    +schema: seeds
+    +tags: ["seed"]
+    seed_loan_status:
+      +column_types:
+        status_code: varchar(1)
+        status_name: varchar
+        is_finished: boolean
+        is_default: boolean
+
+data_tests:
+  bank_analytics:
+    +store_failures: true      # failing rows land in a *_test_audit schema for debugging
+    +schema: test_audit

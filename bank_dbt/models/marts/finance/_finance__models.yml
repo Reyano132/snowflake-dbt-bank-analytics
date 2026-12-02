@@ -1,0 +1,12 @@
+models:
+  - name: mart_regional_cashflow_monthly
+    description: Monthly deposits, withdrawals and active accounts per region (dynamic table).
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [month_start_date, region_name]
+    columns:
+      - name: deposits
+        data_tests: [not_negative]
+      - name: withdrawals
+        data_tests: [not_negative]

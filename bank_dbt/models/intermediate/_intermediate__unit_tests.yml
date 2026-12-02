@@ -1,0 +1,25 @@
+unit_tests:
+  - name: pre_loan_window_excludes_loan_month_and_older_history
+    description: >
+      A loan granted mid-July 1997 with a 6-month window must only use January-June 1997.
+      December 1996 (too old) and July 1997 (the loan month itself) are ignored.
+      A loan on an account with no history gets zero counts and null averages.
+    model: int_loans__pre_loan_behaviour
+    overrides:
+      vars:
+        pre_loan_window_months: 6
+    given:
+      - input: ref('stg_berka__loans')
+        rows:
+          - {loan_id: 1, account_id: 10, granted_date: "1997-07-15"}
+          - {loan_id: 2, account_id: 20, granted_date: "1997-07-15"}
+      - input: ref('int_account_monthly_balances')
+        rows:
+          - {account_id: 10, balance_month: "1996-12-01", avg_balance: 100,   min_balance: -500, month_end_balance: 100,   inflow: 1000, outflow: 1000, cash_withdrawn: 0,    penalty_charges: 1}
+          - {account_id: 10, balance_month: "1997-01-01", avg_balance: 20000, min_balance: 5000, month_end_balance: 21000, inflow: 8000, outflow: 6000, cash_withdrawn: 3000, penalty_charges: 0}
+          - {account_id: 10, balance_month: "1997-06-01", avg_balance: 10000, min_balance: -200, month_end_balance: 9000,  inflow: 4000, outflow: 6000, cash_withdrawn: 0,    penalty_charges: 1}
+          - {account_id: 10, balance_month: "1997-07-01", avg_balance: 1,     min_balance: -9999, month_end_balance: 1,    inflow: 1,    outflow: 1,    cash_withdrawn: 1,    penalty_charges: 5}
+    expect:
+      rows:
+        - {loan_id: 1, months_observed: 2, avg_balance: 15000, min_balance: -200, avg_monthly_inflow: 6000, cash_withdrawal_share: 0.25, penalty_interest_charges: 1, months_with_negative_balance: 1}
+        - {loan_id: 2, months_observed: 0, avg_balance: null,  min_balance: null, avg_monthly_inflow: null, cash_withdrawal_share: null, penalty_interest_charges: 0, months_with_negative_balance: 0}

@@ -1,0 +1,4 @@
+# uses a dbt_utils macro, which the jinja templater cannot expand without a dbt compile
+bank_dbt/models/marts/core/dim_date.sql
+bank_dbt/target/
+bank_dbt/dbt_packages/

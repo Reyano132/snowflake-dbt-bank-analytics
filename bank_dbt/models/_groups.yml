@@ -1,0 +1,21 @@
+# Groups give models an owner and enable access control:
+#   private   -> only models in the same group may ref() it
+#   protected -> any model in this project may ref() it (default)
+#   public    -> other dbt projects (dbt Mesh) may ref() it too
+groups:
+  - name: core
+    owner:
+      name: Analytics Engineering
+      email: analytics-engineering@example.com
+  - name: credit_risk
+    owner:
+      name: Credit Risk Analytics
+      email: credit-risk@example.com
+  - name: customer_insights
+    owner:
+      name: Customer Insights
+      email: customer-insights@example.com
+  - name: finance
+    owner:
+      name: Finance Analytics
+      email: finance-analytics@example.com

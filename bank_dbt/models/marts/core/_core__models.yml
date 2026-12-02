@@ -1,0 +1,96 @@
+models:
+  - name: dim_date
+    description: Generated calendar 1993-1999. Also the MetricFlow time spine.
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        granularity: day
+        data_tests: [unique, not_null]
+
+  - name: dim_districts
+    description: One row per district with demographic and economic indicators.
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+
+  - name: dim_clients
+    description: One row per client with demographics and account counts.
+    columns:
+      - name: client_id
+        data_tests: [unique, not_null]
+      - name: n_accounts
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 1
+              config:
+                severity: warn
+
+  - name: dim_accounts
+    description: One row per account with its owner, region, cards, loan and standing orders.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: owner_client_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_clients')
+                field: client_id
+      - name: best_card_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['junior', 'classic', 'gold']
+
+  - name: fct_transactions
+    description: >
+      One row per transaction (~1M). Incremental MERGE on transaction_id, clustered by date.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_accounts')
+                field: account_id
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['cash', 'card', 'transfer', 'other']
+    data_tests:
+      - dbt_expectations.expect_table_row_count_to_be_between:
+          arguments:
+            min_value: 1
+      # nothing should be dated after the dataset ends
+      - dbt_expectations.expect_column_max_to_be_between:
+          arguments:
+            column_name: transaction_date
+            max_value: "'{{ var('as_of_date') }}'"
+
+  - name: fct_account_daily_balance
+    description: One row per account per day with activity. Incremental DELETE+INSERT.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [account_id, balance_date]
+
+  - name: fct_loans
+    description: One row per loan with terms, current status and first default date.
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: client_id
+        data_tests: [not_null]
+      - name: first_default_date
+        description: First batch cut-off at which the loan was seen in a default status (B or D).

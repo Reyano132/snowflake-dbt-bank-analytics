@@ -1,0 +1,4 @@
+type_code,type_name,direction
+PRIJEM,credit,1
+VYDAJ,debit,-1
+VYBER,debit,-1

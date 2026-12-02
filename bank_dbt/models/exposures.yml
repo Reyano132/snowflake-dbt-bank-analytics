@@ -1,0 +1,26 @@
+# Exposures document who CONSUMES the models; they appear in the lineage graph.
+# `dbt build -s +exposure:loan_risk_dashboard` builds exactly what the dashboard needs.
+exposures:
+  - name: loan_risk_dashboard
+    label: Loan Risk Dashboard (Streamlit in Snowflake)
+    type: application
+    maturity: medium
+    description: Credit-risk overview - default rate by region, risk bands, regional cash flow.
+    depends_on:
+      - ref('mart_loan_risk_features')
+      - ref('mart_loan_portfolio_by_district')
+      - ref('mart_regional_cashflow_monthly')
+    owner:
+      name: Credit Risk Analytics
+      email: credit-risk@example.com
+
+  - name: customer_segmentation
+    label: Customer 360 & Segments
+    type: analysis
+    maturity: low
+    description: Product holding and segmentation used by the retail marketing team.
+    depends_on:
+      - ref('mart_customer_360')
+    owner:
+      name: Customer Insights
+      email: customer-insights@example.com

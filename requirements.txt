@@ -1,0 +1,8 @@
+# Python 3.10-3.12 recommended.
+# The first three pins are a matched set: newer dbt releases need protobuf 6, but
+# snowflake-cli needs protobuf below 6.
+dbt-core==1.10.8
+dbt-snowflake==1.10.0
+snowflake-cli==3.16.0     # the `snow` command: stage uploads, running SQL files
+pandas>=2.0,<3           # scripts/prepare_batches.py
+sqlfluff==3.4.2           # SQL linting (also run in CI)

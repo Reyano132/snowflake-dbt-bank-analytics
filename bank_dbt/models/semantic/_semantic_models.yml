@@ -1,0 +1,114 @@
+# dbt Semantic Layer (MetricFlow): metrics defined once, queried the same way from any tool.
+# Validated by `dbt parse`. Query locally (optional) after
+#   pip install "dbt-metricflow[dbt-snowflake]"
+#   mf query --metrics default_rate,total_loan_amount --group-by loan__region_name
+semantic_models:
+  - name: loans
+    description: Loan-level facts.
+    model: ref('fct_loans')
+    defaults:
+      agg_time_dimension: granted_date
+    entities:
+      - name: loan
+        type: primary
+        expr: loan_id
+      - name: client
+        type: foreign
+        expr: client_id
+    dimensions:
+      - name: granted_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: region_name
+        type: categorical
+      - name: status_name
+        type: categorical
+    measures:
+      - name: loan_count
+        agg: count_distinct
+        expr: loan_id
+      - name: loan_amount
+        agg: sum
+      - name: defaulted_loans
+        agg: sum
+        expr: "case when is_default then 1 else 0 end"
+      - name: defaulted_amount
+        agg: sum
+        expr: "case when is_default then loan_amount else 0 end"
+
+  - name: transactions
+    description: Transaction-level facts.
+    model: ref('fct_transactions')
+    defaults:
+      agg_time_dimension: transaction_date
+    entities:
+      - name: transaction
+        type: primary
+        expr: transaction_id
+    dimensions:
+      - name: transaction_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: region_name
+        type: categorical
+      - name: channel
+        type: categorical
+    measures:
+      - name: deposits
+        agg: sum
+        expr: "case when signed_amount > 0 then signed_amount else 0 end"
+      - name: withdrawals
+        agg: sum
+        expr: "case when signed_amount < 0 then -signed_amount else 0 end"
+      - name: transaction_count
+        agg: count
+        expr: transaction_id
+
+metrics:
+  - name: loan_count
+    label: Loans granted
+    type: simple
+    type_params:
+      measure: loan_count
+
+  - name: total_loan_amount
+    label: Loan volume
+    type: simple
+    type_params:
+      measure: loan_amount
+
+  - name: defaulted_loans
+    label: Defaulted loans
+    type: simple
+    type_params:
+      measure: defaulted_loans
+
+  - name: default_rate
+    label: Default rate (by count)
+    type: ratio
+    type_params:
+      numerator: defaulted_loans
+      denominator: loan_count
+
+  - name: total_deposits
+    label: Deposits
+    type: simple
+    type_params:
+      measure: deposits
+
+  - name: total_withdrawals
+    label: Withdrawals
+    type: simple
+    type_params:
+      measure: withdrawals
+
+  - name: net_inflow
+    label: Net inflow
+    type: derived
+    type_params:
+      expr: total_deposits - total_withdrawals
+      metrics:
+        - name: total_deposits
+        - name: total_withdrawals

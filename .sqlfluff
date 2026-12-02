@@ -1,0 +1,30 @@
+[sqlfluff]
+dialect = snowflake
+# The jinja templater lints without a warehouse connection (works in CI with no secrets).
+# Package macros (dbt_utils...) aren't loaded, so templating gaps are ignored, not failed.
+templater = jinja
+ignore = templating
+max_line_length = 140
+# Column aliases are aligned for readability, which the spacing rule would flag.
+exclude_rules = LT01, LT02, LT05, LT09, AM04, ST06, RF02, RF04
+
+[sqlfluff:templater:jinja]
+apply_dbt_builtins = True
+load_macros_from_path = bank_dbt/macros
+
+[sqlfluff:templater:jinja:context]
+pre_loan_window_months = 6
+incremental_lookback_hours = 0
+as_of_date = 1998-12-31
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit

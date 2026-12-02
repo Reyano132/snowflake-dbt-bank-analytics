@@ -1,0 +1,143 @@
+models:
+  - name: stg_berka__districts
+    description: One row per district, demographic indicators typed. Region names title-cased.
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+      - name: region_name
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Prague', 'Central Bohemia', 'South Bohemia', 'West Bohemia',
+                         'North Bohemia', 'East Bohemia', 'South Moravia', 'North Moravia']
+      - name: unemployment_rate_96
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 100
+
+  - name: stg_berka__clients
+    description: One row per client. Gender and birth date decoded from the birth number.
+    columns:
+      - name: client_id
+        data_tests: [unique, not_null]
+      - name: gender
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['F', 'M']
+      - name: birth_date
+        data_tests:
+          - not_null
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: "'1900-01-01'"
+                max_value: "'1990-01-01'"
+      - name: district_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_berka__districts')
+                field: district_id
+
+  - name: stg_berka__accounts
+    description: One row per account.
+    columns:
+      - name: account_id
+        data_tests: [unique, not_null]
+      - name: opened_date
+        data_tests: [not_null]
+      - name: statement_frequency
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['monthly', 'weekly', 'after each transaction']
+              config:
+                severity: warn
+
+  - name: stg_berka__dispositions
+    description: Which client may operate which account. Every account has exactly one OWNER.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [client_id, account_id]
+    columns:
+      - name: disposition_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_berka__accounts')
+                field: account_id
+      - name: client_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_berka__clients')
+                field: client_id
+
+  - name: stg_berka__cards
+    description: One row per card, linked to a disposition (card holder).
+    columns:
+      - name: card_id
+        data_tests: [unique, not_null]
+      - name: card_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['junior', 'classic', 'gold']
+
+  - name: stg_berka__loans
+    description: One row per loan with its latest known status.
+    columns:
+      - name: loan_id
+        data_tests: [unique, not_null]
+      - name: account_id
+        data_tests:
+          - unique                       # the bank grants at most one loan per account
+          - relationships:
+              arguments:
+                to: ref('stg_berka__accounts')
+                field: account_id
+      - name: status_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['A', 'B', 'C', 'D']
+      - name: loan_amount
+        data_tests: [not_null, not_negative]
+      - name: monthly_payment
+        data_tests: [not_negative]
+
+  - name: stg_berka__standing_orders
+    description: Permanent payment orders.
+    columns:
+      - name: standing_order_id
+        data_tests: [unique, not_null]
+      - name: amount
+        data_tests: [not_negative]
+
+  - name: stg_berka__transactions
+    description: One row per transaction. signed_amount is negative for money leaving the account.
+    columns:
+      - name: transaction_id
+        data_tests: [unique, not_null]
+      - name: transaction_date
+        data_tests: [not_null]
+      - name: transaction_type
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['credit', 'debit']
+      - name: amount
+        data_tests: [not_null, not_negative]
+      - name: account_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_berka__accounts')
+                field: account_id

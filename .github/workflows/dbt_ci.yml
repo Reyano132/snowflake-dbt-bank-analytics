@@ -1,0 +1,69 @@
+name: dbt CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  # Runs on every push/PR, needs no Snowflake account: lint SQL, then parse the project
+  # (catches broken refs, YAML errors, contract and semantic-layer definition errors).
+  lint-and-parse:
+    runs-on: ubuntu-latest
+    env:
+      SNOWFLAKE_ACCOUNT: dummy
+      SNOWFLAKE_USER: dummy
+      SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/dummy.p8
+      DBT_PROFILES_DIR: ${{ github.workspace }}/bank_dbt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Lint SQL
+        run: sqlfluff lint bank_dbt/models bank_dbt/tests bank_dbt/analyses
+      - name: dbt parse
+        working-directory: bank_dbt
+        run: |
+          dbt deps
+          dbt parse
+
+  # Builds and tests everything into a throw-away schema prefix (CI_<run id>) in
+  # BANK_ANALYTICS_DEV, then drops it. Skipped until you add the repository secrets
+  # listed in the README.
+  build:
+    needs: lint-and-parse
+    runs-on: ubuntu-latest
+    env:
+      HAS_SNOWFLAKE: ${{ secrets.SNOWFLAKE_ACCOUNT != '' }}
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+      SNOWFLAKE_PRIVATE_KEY_PATH: /tmp/rsa_key.p8
+      DBT_DEV_SCHEMA: ci_${{ github.run_id }}
+      DBT_PROFILES_DIR: ${{ github.workspace }}/bank_dbt
+    steps:
+      - uses: actions/checkout@v4
+        if: env.HAS_SNOWFLAKE == 'true'
+      - uses: actions/setup-python@v5
+        if: env.HAS_SNOWFLAKE == 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install and configure
+        if: env.HAS_SNOWFLAKE == 'true'
+        run: |
+          python -m pip install -r requirements.txt
+          echo "${{ secrets.SNOWFLAKE_PRIVATE_KEY }}" > /tmp/rsa_key.p8
+      - name: dbt build
+        if: env.HAS_SNOWFLAKE == 'true'
+        working-directory: bank_dbt
+        run: |
+          dbt deps
+          dbt build --selector scheduled_build
+      - name: Drop CI schemas
+        if: always() && env.HAS_SNOWFLAKE == 'true'
+        working-directory: bank_dbt
+        run: dbt run-operation drop_ci_schemas

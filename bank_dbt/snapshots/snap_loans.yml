@@ -1,0 +1,17 @@
+# SCD Type 2 history of loan status (C running OK -> D in debt -> B defaulted ...).
+# CHECK strategy: the source has no reliable updated_at, so dbt compares the checked columns
+# with the current snapshot row and opens a new version whenever they differ.
+snapshots:
+  - name: snap_loans
+    relation: ref('stg_berka__loans')
+    description: Every status a loan has had, with validity ranges.
+    config:
+      schema: snapshots
+      unique_key: loan_id
+      strategy: check
+      check_cols: [status_code]
+      hard_deletes: ignore
+      dbt_valid_to_current: "to_timestamp_ntz('9999-12-31 23:59:59')"
+    columns:
+      - name: dbt_scd_id
+        data_tests: [unique, not_null]

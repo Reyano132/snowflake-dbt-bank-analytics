@@ -1,0 +1,18 @@
+# Unit tests check transformation LOGIC on hand-written rows before the model is built.
+# Run only these with:  dbt test --select test_type:unit
+unit_tests:
+  - name: birth_number_decodes_gender_and_birth_date
+    description: >
+      Women's birth numbers have 50 added to the month. 706213 is a woman born 1970-12-13;
+      450204 is a man born 1945-02-04. The latest load of a client wins.
+    model: stg_berka__clients
+    given:
+      - input: source('berka', 'client')
+        rows:
+          - {client_id: "1", birth_number: "706213", district_id: "18", batch_id: 0, _loaded_at: "2024-01-01 00:00:00"}
+          - {client_id: "2", birth_number: "450204", district_id: "1",  batch_id: 0, _loaded_at: "2024-01-01 00:00:00"}
+          - {client_id: "2", birth_number: "450204", district_id: "5",  batch_id: 1, _loaded_at: "2024-02-01 00:00:00"}
+    expect:
+      rows:
+        - {client_id: 1, gender: F, birth_date: "1970-12-13", district_id: 18}
+        - {client_id: 2, gender: M, birth_date: "1945-02-04", district_id: 5}

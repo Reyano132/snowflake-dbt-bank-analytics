@@ -1,0 +1,94 @@
+models:
+  - name: mart_loan_risk_features
+    description: >
+      One row per loan: outcome, borrower profile, district economy and pre-loan account
+      behaviour, plus a rule-based risk band. Public, contract-enforced: consumers (the
+      Streamlit dashboard) can rely on its column names and types.
+    access: public
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: loan_id
+        data_type: number(38, 0)
+        constraints:
+          - type: not_null
+          - type: primary_key
+        data_tests: [unique]
+      - name: client_id
+        data_type: number(38, 0)
+      - name: region_name
+        data_type: varchar
+      - name: district_name
+        data_type: varchar
+      - name: granted_date
+        data_type: date
+      - name: loan_amount
+        data_type: number(18, 2)
+        data_tests: [not_negative]
+      - name: duration_months
+        data_type: number(38, 0)
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [12, 24, 36, 48, 60]
+                quote: false
+              config:
+                severity: warn
+      - name: monthly_payment
+        data_type: number(18, 2)
+      - name: status_name
+        data_type: varchar
+      - name: is_default
+        data_type: boolean
+        data_tests: [not_null]
+      - name: gender
+        data_type: varchar
+      - name: age_band
+        data_type: varchar
+      - name: district_avg_salary
+        data_type: number(38, 0)
+      - name: district_unemployment_rate
+        data_type: number(5, 2)
+      - name: months_observed
+        data_type: number(38, 0)
+      - name: avg_balance
+        data_type: number(18, 2)
+      - name: min_balance
+        data_type: number(18, 2)
+      - name: avg_monthly_inflow
+        data_type: number(18, 2)
+      - name: avg_monthly_outflow
+        data_type: number(18, 2)
+      - name: cash_withdrawal_share
+        data_type: number(10, 4)
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: penalty_interest_charges
+        data_type: number(38, 0)
+      - name: months_with_negative_balance
+        data_type: number(38, 0)
+      - name: payment_to_income_ratio
+        data_type: number(10, 4)
+      - name: risk_band
+        data_type: varchar
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['low', 'medium', 'high']
+
+  - name: mart_loan_portfolio_by_district
+    description: Loan exposure and default rate per district.
+    columns:
+      - name: district_id
+        data_tests: [unique, not_null]
+      - name: default_rate
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                max_value: 1

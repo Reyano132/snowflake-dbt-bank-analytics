@@ -1,0 +1,41 @@
+sources:
+  - name: berka
+    description: >
+      Raw extracts of the bank's core system (Berka / PKDD'99 Czech bank dataset), landed by
+      COPY INTO. All columns are VARCHAR; lineage columns batch_id, extracted_at,
+      _source_file, _source_row_number and _loaded_at are added on load.
+    database: BANK_RAW
+    schema: BERKA
+    loaded_at_field: _loaded_at
+    config:
+      freshness:
+        warn_after: {count: 7, period: day}
+        error_after: {count: 30, period: day}
+    tables:
+      - name: district
+        description: Demographics of the 77 districts.
+        config:
+          freshness: null      # static reference data, loaded once
+        columns:
+          - name: district_id
+            data_tests: [not_null]
+      - name: client
+        columns:
+          - name: client_id
+            data_tests: [not_null]
+      - name: account
+        columns:
+          - name: account_id
+            data_tests: [not_null]
+      - name: disp
+        description: Dispositions - which client may operate which account.
+      - name: card
+      - name: loan
+        description: Full loan extract per batch; a loan's latest row has its current status.
+      - name: standing_order
+        description: Permanent payment orders (the source calls this table "order").
+      - name: trans
+        description: Account transactions, ~1M rows.
+        columns:
+          - name: trans_id
+            data_tests: [not_null]
